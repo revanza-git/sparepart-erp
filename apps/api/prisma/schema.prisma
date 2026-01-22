@@ -81,7 +81,7 @@ enum cashflow_status {
 model auth_users {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email              String   @unique
-  encrypted_password String
+  encrypted_password String?
   created_at         DateTime @default(now())
   updated_at         DateTime @default(now())
 
@@ -200,13 +200,18 @@ model items {
   org_id     String   @db.Uuid
   sku        String
   name       String
-  uom        String   @default("EA")
+  uom        String   @default("unit")
   base_cost  Decimal  @default(0) @db.Decimal(18, 4)
-  sale_price Decimal  @default(0) @db.Decimal(18, 4)
   is_stock   Boolean  @default(true)
+  category   String?
+  min_stock  Decimal? @default(0) @db.Decimal(18, 4)
+  tax_code_id String? @db.Uuid
+  sale_price Decimal? @db.Decimal(18, 4) @ignore
+  legacy_sale_price Decimal? @db.Decimal(18, 4) @ignore @map("sale_price")
   created_at DateTime @default(now())
 
   orgs                   orgs                     @relation(fields: [org_id], references: [id])
+  tax_codes              tax_codes?               @relation(fields: [tax_code_id], references: [id])
   po_lines               po_lines[]
   delivery_order_lines   delivery_order_lines[]
   invoice_lines          invoice_lines[]

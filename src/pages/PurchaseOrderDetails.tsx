@@ -8,9 +8,9 @@ import { usePurchaseOrderDetails, usePurchaseOrderLines } from "@/hooks/usePurch
 import { useDeliveryOrdersByPO } from "@/hooks/useDeliveryOrders";
 import { useInvoiceByPO } from "@/hooks/useInvoices";
 import { useDeliveryExpensesByPO } from "@/hooks/useDeliveryExpenses";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { invoicesApi, purchaseOrdersApi } from "@/lib/api";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GoodsReceiptForm } from "@/components/GoodsReceiptForm";
 import { Badge } from "@/components/ui/badge";
@@ -41,7 +41,7 @@ export default function PurchaseOrderDetails() {
   const { data: deliveryExpenses } = useDeliveryExpensesByPO(id);
   const { data: existingInvoice } = useInvoiceByPO(id);
   const { data: availableStock } = useAvailableStock();
-  const { data: warehouses } = useWarehouses();
+  const { warehouses } = useWarehouses();
   const [showGRNForm, setShowGRNForm] = useState(false);
   const [isGeneratingInvoice, setIsGeneratingInvoice] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
@@ -87,66 +87,23 @@ export default function PurchaseOrderDetails() {
     setIsApproving(true);
     setIsReserving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Check stock and reserve for each line
-      let allReserved = true;
-      const reservationResults: { itemName: string; success: boolean; error?: string }[] = [];
-
-      for (const line of lines) {
-        const { data, error } = await supabase.functions.invoke('reserve-stock', {
-          body: {
-            item_id: line.item_id,
-            warehouse_id: selectedWarehouse,
-            qty: Number(line.qty),
-            doc_id: po.id,
-            doc_type: 'PO',
-          },
-        });
-
-        if (error || !data?.success) {
-          allReserved = false;
-          reservationResults.push({
-            itemName: line.item?.name || line.item_id,
-            success: false,
-            error: data?.details ? `Kurang ${data.details.shortage}` : error?.message,
-          });
-        } else {
-          reservationResults.push({
-            itemName: line.item?.name || line.item_id,
-            success: true,
-          });
-        }
-      }
-
-      // Update PO status based on reservation results
-      const newStatus = allReserved ? "approved" : "pending"; // Keep as sent if stock insufficient
-      
-      const { error: updateError } = await supabase
-        .from("purchase_orders")
-        .update({
-          status: newStatus,
-          approved_by: user.id,
-          approved_at: new Date().toISOString(),
-        })
-        .eq("id", po.id);
-
-      if (updateError) throw updateError;
-
-      if (allReserved) {
-        toast({
-          title: "Berhasil",
-          description: "PO diapprove dan stock telah direserve",
-        });
-      } else {
-        const failedItems = reservationResults.filter(r => !r.success);
+      const stockStatus = getTotalStockStatus();
+      if (!stockStatus.sufficient) {
         toast({
           title: "Stock Tidak Cukup",
-          description: `${failedItems.length} item tidak dapat direserve: ${failedItems.map(f => f.itemName).join(', ')}`,
+          description: stockStatus.issues.map(issue => `${issue.item} (${issue.available}/${issue.needed})`).join(", "),
           variant: "destructive",
         });
+        return;
       }
+
+      await purchaseOrdersApi.updateStatus(po.id, "approved");
+      await purchaseOrdersApi.reserve(po.id);
+
+      toast({
+        title: "Berhasil",
+        description: "PO diapprove dan stock telah direserve",
+      });
 
       queryClient.invalidateQueries({ queryKey: ["purchase-order", id] });
       queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
@@ -229,19 +186,7 @@ export default function PurchaseOrderDetails() {
     if (!po) return;
 
     try {
-      const { error: linesError } = await supabase
-        .from("po_lines")
-        .delete()
-        .eq("purchase_order_id", po.id);
-
-      if (linesError) throw linesError;
-
-      const { error } = await supabase
-        .from("purchase_orders")
-        .delete()
-        .eq("id", po.id);
-
-      if (error) throw error;
+      await purchaseOrdersApi.delete(po.id);
 
       toast({
         title: "Berhasil",
@@ -263,23 +208,17 @@ export default function PurchaseOrderDetails() {
 
     setIsGeneratingInvoice(true);
     try {
-      const { data, error } = await supabase.functions.invoke('generate-po-invoice', {
-        body: { purchase_order_id: po.id },
-      });
-
-      if (error) throw error;
-
-      if (!data.success) {
-        throw new Error(data.error || "Failed to generate invoice");
-      }
+      const invoice = await invoicesApi.generateFromPO(po.id);
+      const invoiceId = invoice?.id || invoice?.invoice_id;
 
       toast({
         title: "Berhasil",
-        description: `Invoice ${data.invoice_number} telah dibuat`,
+        description: `Invoice ${invoice?.invoice_number || ''} telah dibuat`,
       });
 
-      // Navigate to invoice details
-      navigate(`/invoices/${data.invoice_id}`);
+      if (invoiceId) {
+        navigate(`/invoices/${invoiceId}`);
+      }
     } catch (error: any) {
       toast({
         title: "Error",

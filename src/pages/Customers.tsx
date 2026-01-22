@@ -11,7 +11,7 @@ import { CustomerForm } from "@/components/CustomerForm";
 export default function Customers() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showCustomerForm, setShowCustomerForm] = useState(false);
-  const { data: customers, isLoading } = useCustomers();
+  const { customers, isLoading } = useCustomers();
 
   const filteredCustomers = customers?.filter(customer =>
     customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||

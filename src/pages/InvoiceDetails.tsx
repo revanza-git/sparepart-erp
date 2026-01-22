@@ -9,9 +9,9 @@ import { useInvoicePayments } from "@/hooks/usePayments";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PaymentForm } from "@/components/PaymentForm";
 import { InvoiceExportDialog } from "@/components/InvoiceExportDialog";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { invoicesApi } from "@/lib/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +37,8 @@ export default function InvoiceDetails() {
   const { data: payments, isLoading: isLoadingPayments } = useInvoicePayments(id);
   const cancelInvoice = useCancelInvoice();
   const deleteInvoice = useDeleteInvoice();
+  const isCancelling = false;
+  const isDeleting = false;
 
   const hasPayments = payments && payments.length > 0;
   const canCancel = invoice?.status === "open" && !hasPayments;
@@ -44,7 +46,7 @@ export default function InvoiceDetails() {
 
   const handleCancel = () => {
     if (id) {
-      cancelInvoice.mutate(id);
+      cancelInvoice.mutate({ id, status: "cancelled" });
     }
   };
 
@@ -53,20 +55,14 @@ export default function InvoiceDetails() {
     
     setIsRecalculating(true);
     try {
-      const { data, error } = await supabase.functions.invoke('recalculate-invoice-tax', {
-        body: { invoice_id: id }
-      });
-
-      if (error) {
-        throw new Error(error.message);
-      }
+      const data = await invoicesApi.recalculateTax(id);
 
       toast({
         title: "Tax Recalculated",
-        description: `Tax updated: ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(data.tax_total)}`,
+        description: `Tax updated: ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(data.tax_total ?? data.tax_amount ?? 0)}`,
       });
       
-      queryClient.invalidateQueries({ queryKey: ['invoice', id] });
+      queryClient.invalidateQueries({ queryKey: ['invoices', id] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
     } catch (error: any) {
       toast({
@@ -162,7 +158,7 @@ export default function InvoiceDetails() {
             {canCancel && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" disabled={cancelInvoice.isPending}>
+                  <Button variant="outline" disabled={isCancelling}>
                     <Ban className="mr-2 h-4 w-4" />
                     Batalkan
                   </Button>
@@ -184,7 +180,7 @@ export default function InvoiceDetails() {
             {canDelete && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" disabled={deleteInvoice.isPending}>
+                  <Button variant="destructive" disabled={isDeleting}>
                     <Trash2 className="mr-2 h-4 w-4" />
                     Hapus
                   </Button>

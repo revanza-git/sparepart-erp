@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Loader2, Pencil, Trash2, Warehouse } from "lucide-react";
-import { useWarehouses, useDeleteWarehouse } from "@/hooks/useWarehousesExtended";
+import { useWarehouses } from "@/hooks/useWarehouses";
 import { WarehouseForm } from "@/components/WarehouseForm";
 import {
   AlertDialog,
@@ -24,8 +24,7 @@ export default function Warehouses() {
   const [editingWarehouse, setEditingWarehouse] = useState<string | null>(null);
   const [warehouseToDelete, setWarehouseToDelete] = useState<string | null>(null);
   
-  const { data: warehouses, isLoading } = useWarehouses();
-  const deleteWarehouse = useDeleteWarehouse();
+  const { warehouses, isLoading, deleteWarehouseAsync } = useWarehouses();
 
   const filteredWarehouses = warehouses?.filter(warehouse =>
     warehouse.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -34,7 +33,7 @@ export default function Warehouses() {
 
   const handleDelete = async () => {
     if (warehouseToDelete) {
-      await deleteWarehouse.mutateAsync(warehouseToDelete);
+      await deleteWarehouseAsync(warehouseToDelete);
       setWarehouseToDelete(null);
     }
   };

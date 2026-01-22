@@ -9,6 +9,7 @@ export interface User {
   role: string;
   org_id: string;
   created_at: string;
+  is_active?: boolean;
 }
 
 export function useUsers() {
@@ -21,7 +22,7 @@ export function useUsers() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: { email: string; password: string; full_name?: string; role: string }) =>
+    mutationFn: (data: { email: string; password: string; full_name?: string; role: string; org_id?: string; is_active?: boolean }) =>
       usersApi.createUser(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -87,9 +88,13 @@ export function useUsers() {
     isLoading,
     error,
     createUser: createMutation.mutate,
+    createUserAsync: createMutation.mutateAsync,
     updateUser: updateMutation.mutate,
+    updateUserAsync: updateMutation.mutateAsync,
     updatePassword: updatePasswordMutation.mutate,
+    updatePasswordAsync: updatePasswordMutation.mutateAsync,
     deleteUser: deleteMutation.mutate,
+    deleteUserAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -97,11 +102,16 @@ export function useUsers() {
 }
 
 export const useCreateUser = () => {
-  const { createUser } = useUsers();
-  return { mutate: createUser };
+  const { createUser, createUserAsync } = useUsers();
+  return { mutate: createUser, mutateAsync: createUserAsync };
+};
+
+export const useUpdateUser = () => {
+  const { updateUser, updateUserAsync } = useUsers();
+  return { mutate: updateUser, mutateAsync: updateUserAsync };
 };
 
 export const useResetUserPassword = () => {
-  const { updatePassword } = useUsers();
-  return { mutate: updatePassword };
+  const { updatePassword, updatePasswordAsync } = useUsers();
+  return { mutate: updatePassword, mutateAsync: updatePasswordAsync };
 };

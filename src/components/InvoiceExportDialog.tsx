@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { invoicesApi } from "@/lib/api";
 import { Loader2, Mail, Download } from "lucide-react";
 
 interface InvoiceExportDialogProps {
@@ -35,23 +35,9 @@ export function InvoiceExportDialog({
   const handleExportPDF = async () => {
     setIsExportingPDF(true);
     try {
-      const { data, error } = await supabase.functions.invoke("export-invoice", {
-        body: { invoiceId, sendEmail: false },
-      });
-
-      if (error) throw error;
-
-      // Create a new window with the HTML content
-      const printWindow = window.open("", "_blank");
-      if (printWindow) {
-        printWindow.document.write(data.html);
-        printWindow.document.close();
-        
-        // Wait for content to load then trigger print
-        printWindow.onload = () => {
-          printWindow.print();
-        };
-      }
+      const blob = await invoicesApi.exportDocument(invoiceId);
+      const blobUrl = URL.createObjectURL(new Blob([blob]));
+      window.open(blobUrl, "_blank");
 
       toast({
         title: "Success",
@@ -81,15 +67,7 @@ export function InvoiceExportDialog({
 
     setIsSendingEmail(true);
     try {
-      const { data, error } = await supabase.functions.invoke("export-invoice", {
-        body: { 
-          invoiceId, 
-          sendEmail: true,
-          recipientEmail: email 
-        },
-      });
-
-      if (error) throw error;
+      await invoicesApi.sendEmail(invoiceId, email);
 
       toast({
         title: "Success",

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -11,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { useCustomers } from "@/hooks/useCustomers";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -31,6 +31,7 @@ export function CustomerForm({ open, onOpenChange }: CustomerFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { createCustomerAsync } = useCustomers();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -46,27 +47,13 @@ export function CustomerForm({ open, onOpenChange }: CustomerFormProps) {
   const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: userData } = await supabase
-        .from("users")
-        .select("org_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!userData) throw new Error("User data not found");
-
-      const { error } = await supabase.from("customers").insert({
-        org_id: userData.org_id,
+      await createCustomerAsync({
         name: values.name,
-        email: values.email || null,
-        phone: values.phone || null,
-        address: values.address || null,
-        tax_id: values.tax_id || null,
+        email: values.email || undefined,
+        phone: values.phone || undefined,
+        address: values.address || undefined,
+        tax_id: values.tax_id || undefined,
       });
-
-      if (error) throw error;
 
       toast({
         title: "Success",

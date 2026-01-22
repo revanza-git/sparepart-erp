@@ -73,8 +73,11 @@ export function useExpenseTypes() {
     isLoading,
     error,
     createExpenseType: createMutation.mutate,
+    createExpenseTypeAsync: createMutation.mutateAsync,
     updateExpenseType: updateMutation.mutate,
+    updateExpenseTypeAsync: updateMutation.mutateAsync,
     deleteExpenseType: deleteMutation.mutate,
+    deleteExpenseTypeAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -89,16 +92,16 @@ export const useActiveExpenseTypes = () => {
 };
 
 export const useCreateExpenseType = () => {
-  const { createExpenseType } = useExpenseTypes();
-  return { mutate: createExpenseType };
+  const { createExpenseType, createExpenseTypeAsync } = useExpenseTypes();
+  return { mutate: createExpenseType, mutateAsync: createExpenseTypeAsync };
 };
 
 export const useUpdateExpenseType = () => {
-  const { updateExpenseType } = useExpenseTypes();
-  return { mutate: updateExpenseType };
+  const { updateExpenseType, updateExpenseTypeAsync } = useExpenseTypes();
+  return { mutate: updateExpenseType, mutateAsync: updateExpenseTypeAsync };
 };
 
 export const useDeleteExpenseType = () => {
-  const { deleteExpenseType } = useExpenseTypes();
-  return { mutate: deleteExpenseType };
+  const { deleteExpenseType, deleteExpenseTypeAsync } = useExpenseTypes();
+  return { mutate: deleteExpenseType, mutateAsync: deleteExpenseTypeAsync };
 };

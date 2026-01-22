@@ -69,15 +69,17 @@ export function usePayments() {
     isLoading,
     error,
     createPayment: createMutation.mutate,
+    createPaymentAsync: createMutation.mutateAsync,
     deletePayment: deleteMutation.mutate,
+    deletePaymentAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isDeleting: deleteMutation.isPending,
   };
 }
 
 export const useCreatePayment = () => {
-  const { createPayment } = usePayments();
-  return { mutate: createPayment };
+  const { createPayment, createPaymentAsync } = usePayments();
+  return { mutate: createPayment, mutateAsync: createPaymentAsync };
 };
 
 export const useInvoicePayments = (invoiceId: string) =>

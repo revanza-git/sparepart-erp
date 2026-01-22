@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -40,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { useSuppliers } from "@/hooks/useSuppliers";
 import { useItems } from "@/hooks/useItems";
 import { useCustomers } from "@/hooks/useCustomers";
+import { usePurchaseOrders } from "@/hooks/usePurchaseOrders";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -79,9 +79,10 @@ export function PurchaseOrderForm({ open, onOpenChange }: PurchaseOrderFormProps
   const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { data: suppliers, isLoading: loadingSuppliers } = useSuppliers();
-  const { data: items, isLoading: loadingItems } = useItems();
-  const { data: customers, isLoading: loadingCustomers } = useCustomers();
+  const { suppliers, isLoading: loadingSuppliers } = useSuppliers();
+  const { items, isLoading: loadingItems } = useItems();
+  const { customers, isLoading: loadingCustomers } = useCustomers();
+  const { createPurchaseOrderAsync } = usePurchaseOrders();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -107,63 +108,25 @@ export function PurchaseOrderForm({ open, onOpenChange }: PurchaseOrderFormProps
   const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: userData } = await supabase
-        .from("users")
-        .select("org_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!userData) throw new Error("User data not found");
-
-      // Generate PO number using database function
-      const { data: poNumberData, error: poNumberError } = await supabase
-        .rpc("generate_po_number");
-      
-      if (poNumberError) throw poNumberError;
-
-      // Create purchase order with new fields
-      const { data: po, error: poError } = await supabase
-        .from("purchase_orders")
-        .insert({
-          org_id: userData.org_id,
-          supplier_id: values.supplier_id,
-          customer_id: values.customer_id || null,
-          created_by: user.id,
-          eta_date: values.eta_date ? format(values.eta_date, "yyyy-MM-dd") : null,
-          planned_delivery_start: values.planned_delivery_start 
-            ? format(values.planned_delivery_start, "yyyy-MM-dd") 
-            : null,
-          currency: values.currency,
-          notes: values.notes || null,
-          po_number: poNumberData,
-          status: "draft",
-        })
-        .select()
-        .single();
-
-      if (poError) throw poError;
-
-      // Create PO lines
-      const poLines = values.lines.map((line) => ({
-        org_id: userData.org_id,
-        purchase_order_id: po.id,
-        item_id: line.item_id,
-        qty: line.qty,
-        unit_cost: line.unit_cost,
-      }));
-
-      const { error: linesError } = await supabase
-        .from("po_lines")
-        .insert(poLines);
-
-      if (linesError) throw linesError;
+      const po = await createPurchaseOrderAsync({
+        supplier_id: values.supplier_id,
+        customer_id: values.customer_id || undefined,
+        eta_date: values.eta_date ? format(values.eta_date, "yyyy-MM-dd") : undefined,
+        planned_delivery_start: values.planned_delivery_start 
+          ? format(values.planned_delivery_start, "yyyy-MM-dd") 
+          : undefined,
+        currency: values.currency,
+        notes: values.notes || undefined,
+        lines: values.lines.map((line) => ({
+          item_id: line.item_id,
+          qty: line.qty,
+          unit_cost: line.unit_cost,
+        })),
+      });
 
       toast({
         title: "Berhasil",
-        description: `Purchase Order ${poNumberData} berhasil dibuat`,
+        description: `Purchase Order ${po?.po_number || ''} berhasil dibuat`,
       });
 
       queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });

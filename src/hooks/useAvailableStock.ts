@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { inventoryApi } from "@/lib/api";
 
 interface AvailableStock {
   item_id: string;
@@ -13,43 +13,8 @@ export function useAvailableStock() {
   return useQuery({
     queryKey: ["available-stock"],
     queryFn: async () => {
-      // Get on-hand quantities
-      const { data: onHandData, error: onHandError } = await supabase
-        .from("v_inventory_onhand")
-        .select("*");
-
-      if (onHandError) throw onHandError;
-
-      // Get reservations
-      const { data: reservations, error: reserveError } = await supabase
-        .from("reservations")
-        .select("item_id, warehouse_id, qty");
-
-      if (reserveError) throw reserveError;
-
-      // Calculate reserved quantities per item/warehouse
-      const reservedMap = new Map<string, number>();
-      reservations?.forEach((r) => {
-        const key = `${r.item_id}-${r.warehouse_id}`;
-        reservedMap.set(key, (reservedMap.get(key) || 0) + Number(r.qty));
-      });
-
-      // Combine data
-      const availableStock: AvailableStock[] = (onHandData || []).map((inv) => {
-        const key = `${inv.item_id}-${inv.warehouse_id}`;
-        const reserved = reservedMap.get(key) || 0;
-        const onHand = Number(inv.qty_onhand || 0);
-        
-        return {
-          item_id: inv.item_id!,
-          warehouse_id: inv.warehouse_id!,
-          on_hand: onHand,
-          reserved,
-          available: onHand - reserved,
-        };
-      });
-
-      return availableStock;
+      const data = await inventoryApi.getAvailableStockSummary();
+      return (data || []) as AvailableStock[];
     },
   });
 }

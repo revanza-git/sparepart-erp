@@ -39,9 +39,10 @@ CREATE TYPE public.gl_type AS ENUM ('asset', 'liability', 'equity', 'revenue', '
 CREATE TABLE IF NOT EXISTS auth.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text,
-  encrypted_password text,
+  encrypted_password text NOT NULL DEFAULT '',
   raw_user_meta_data jsonb,
-  created_at timestamptz DEFAULT now()
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
 );
 CREATE TABLE public.orgs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -787,8 +788,8 @@ CREATE TRIGGER on_auth_user_created
 -- ===== 20251111170436_df445a7f-8433-4c34-81ad-cdf1b42ae0bc.sql =====
 
 -- Backfill current authenticated user into public.users so org_id can be resolved when creating records
-INSERT INTO auth.users (id, email)
-VALUES ('3090256e-2a4b-401d-851f-dd9bf5cfda3f'::uuid, 'revanza.raytama@gmail.com')
+INSERT INTO auth.users (id, email, encrypted_password)
+VALUES ('3090256e-2a4b-401d-851f-dd9bf5cfda3f'::uuid, 'revanza.raytama@gmail.com', '$2b$10$QVLWLj3.mSjPI6sCh6E5weO5kXDCit2rPjXz9QiHoc7DMinmqKUtS')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.users (id, org_id, email, full_name, role, is_active)

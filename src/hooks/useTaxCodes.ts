@@ -71,8 +71,11 @@ export function useTaxCodes() {
     isLoading,
     error,
     createTaxCode: createMutation.mutate,
+    createTaxCodeAsync: createMutation.mutateAsync,
     updateTaxCode: updateMutation.mutate,
+    updateTaxCodeAsync: updateMutation.mutateAsync,
     deleteTaxCode: deleteMutation.mutate,
+    deleteTaxCodeAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -80,16 +83,16 @@ export function useTaxCodes() {
 }
 
 export const useCreateTaxCode = () => {
-  const { createTaxCode } = useTaxCodes();
-  return { mutate: createTaxCode };
+  const { createTaxCode, createTaxCodeAsync } = useTaxCodes();
+  return { mutate: createTaxCode, mutateAsync: createTaxCodeAsync };
 };
 
 export const useUpdateTaxCode = () => {
-  const { updateTaxCode } = useTaxCodes();
-  return { mutate: updateTaxCode };
+  const { updateTaxCode, updateTaxCodeAsync } = useTaxCodes();
+  return { mutate: updateTaxCode, mutateAsync: updateTaxCodeAsync };
 };
 
 export const useDeleteTaxCode = () => {
-  const { deleteTaxCode } = useTaxCodes();
-  return { mutate: deleteTaxCode };
+  const { deleteTaxCode, deleteTaxCodeAsync } = useTaxCodes();
+  return { mutate: deleteTaxCode, mutateAsync: deleteTaxCodeAsync };
 };

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -13,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useWarehouses } from "@/hooks/useWarehouses";
-import { useAccountSettings, getAccountSetting } from "@/hooks/useAccountSettings";
+import { inventoryTransactionsApi, purchaseOrdersApi } from "@/lib/api";
 
 const lineItemSchema = z.object({
   po_line_id: z.string(),
@@ -43,8 +42,7 @@ export function GoodsReceiptForm({ open, onOpenChange, purchaseOrderId, poLines,
   const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { data: warehouses, isLoading: loadingWarehouses } = useWarehouses();
-  const { data: accountSettings } = useAccountSettings();
+  const { warehouses, isLoading: loadingWarehouses } = useWarehouses();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -69,122 +67,34 @@ export function GoodsReceiptForm({ open, onOpenChange, purchaseOrderId, poLines,
   const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: userData } = await supabase
-        .from("users")
-        .select("org_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!userData) throw new Error("User data not found");
-
-      // Create goods receipt
-      const { data: goodsReceipt, error: grError } = await supabase
-        .from("goods_receipts")
-        .insert({
-          org_id: userData.org_id,
-          purchase_order_id: purchaseOrderId,
-          received_by: user.id,
-          received_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-      if (grError) throw grError;
-
-      // Calculate total amount for journal entry
-      let totalAmount = 0;
-
-      // Create inventory transactions for each received line
       for (const line of values.lines) {
         if (line.received_qty > 0) {
-          const { error: invError } = await supabase
-            .from("inventory_transactions")
-            .insert({
-              org_id: userData.org_id,
-              item_id: line.item_id,
-              warehouse_id: values.warehouse_id,
-              trx_type: "GRN",
-              qty: line.received_qty,
-              unit_cost: line.unit_cost,
-              ref_table: "goods_receipts",
-              ref_id: goodsReceipt.id,
-            });
-
-          if (invError) throw invError;
-          
-          totalAmount += line.received_qty * line.unit_cost;
+          await inventoryTransactionsApi.create({
+            item_id: line.item_id,
+            warehouse_id: values.warehouse_id,
+            trx_type: "GRN",
+            qty: line.received_qty,
+            unit_cost: line.unit_cost,
+            ref_table: "purchase_orders",
+            ref_id: purchaseOrderId,
+          });
         }
       }
 
-      // Create journal entries for GRN (DR: Inventory, CR: Accounts Payable)
-      const inventoryAccountId = getAccountSetting(accountSettings, "inventory_account");
-      const apAccountId = getAccountSetting(accountSettings, "ap_account");
-
-      if (inventoryAccountId && apAccountId && totalAmount > 0) {
-        // Create journal entry
-        const { data: journalEntry, error: jeError } = await supabase
-          .from("journal_entries")
-          .insert({
-            org_id: userData.org_id,
-            memo: `Penerimaan Barang - ${poNumber || purchaseOrderId}`,
-          })
-          .select()
-          .single();
-
-        if (jeError) throw jeError;
-
-        // Create journal lines - DR: Inventory
-        const { error: drError } = await supabase
-          .from("journal_lines")
-          .insert({
-            org_id: userData.org_id,
-            entry_id: journalEntry.id,
-            gl_account_id: inventoryAccountId,
-            dr: totalAmount,
-            cr: 0,
-          });
-
-        if (drError) throw drError;
-
-        // Create journal lines - CR: Accounts Payable
-        const { error: crError } = await supabase
-          .from("journal_lines")
-          .insert({
-            org_id: userData.org_id,
-            entry_id: journalEntry.id,
-            gl_account_id: apAccountId,
-            dr: 0,
-            cr: totalAmount,
-          });
-
-        if (crError) throw crError;
-      }
-
-      // Check if all items are fully received, update PO status if so
       const allFullyReceived = values.lines.every(line => line.received_qty >= line.ordered_qty);
-      if (allFullyReceived) {
-        const { error: poError } = await supabase
-          .from("purchase_orders")
-          .update({ status: "received" })
-          .eq("id", purchaseOrderId);
-
-        if (poError) throw poError;
-      }
+      await purchaseOrdersApi.updateStatus(
+        purchaseOrderId,
+        allFullyReceived ? "received" : "partial_received"
+      );
 
       toast({
         title: "Goods Received",
-        description: inventoryAccountId && apAccountId 
-          ? "Items received and journal entry created successfully"
-          : "Items received. Configure account settings to enable auto-journal.",
+        description: "Items received successfully",
       });
 
       queryClient.invalidateQueries({ queryKey: ["purchase-order", purchaseOrderId] });
       queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["journal-entries"] });
       onOpenChange(false);
       form.reset();
     } catch (error: any) {

@@ -73,8 +73,11 @@ export function useChartOfAccounts() {
     isLoading,
     error,
     createAccount: createMutation.mutate,
+    createAccountAsync: createMutation.mutateAsync,
     updateAccount: updateMutation.mutate,
+    updateAccountAsync: updateMutation.mutateAsync,
     deleteAccount: deleteMutation.mutate,
+    deleteAccountAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -82,11 +85,11 @@ export function useChartOfAccounts() {
 }
 
 export const useCreateGLAccount = () => {
-  const { createAccount } = useChartOfAccounts();
-  return { mutate: createAccount };
+  const { createAccount, createAccountAsync } = useChartOfAccounts();
+  return { mutate: createAccount, mutateAsync: createAccountAsync };
 };
 
 export const useDeleteGLAccount = () => {
-  const { deleteAccount } = useChartOfAccounts();
-  return { mutate: deleteAccount };
+  const { deleteAccount, deleteAccountAsync } = useChartOfAccounts();
+  return { mutate: deleteAccount, mutateAsync: deleteAccountAsync };
 };

@@ -96,8 +96,11 @@ export function useInvoices() {
     isLoading,
     error,
     createInvoice: createMutation.mutate,
+    createInvoiceAsync: createMutation.mutateAsync,
     updateInvoice: updateMutation.mutate,
+    updateInvoiceAsync: updateMutation.mutateAsync,
     deleteInvoice: deleteMutation.mutate,
+    deleteInvoiceAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -125,18 +128,21 @@ export const useInvoiceLines = (id: string) =>
   });
 
 export const useCancelInvoice = () => {
-  const { updateInvoice } = useInvoices();
-  return { mutate: updateInvoice };
+  const { updateInvoice, updateInvoiceAsync } = useInvoices();
+  return { mutate: updateInvoice, mutateAsync: updateInvoiceAsync };
 };
 
 export const useDeleteInvoice = () => {
-  const { deleteInvoice } = useInvoices();
-  return { mutate: deleteInvoice };
+  const { deleteInvoice, deleteInvoiceAsync } = useInvoices();
+  return { mutate: deleteInvoice, mutateAsync: deleteInvoiceAsync };
 };
 
 export const useInvoiceByPO = (purchaseOrderId: string) =>
   useQuery({
     queryKey: ['invoices', 'purchase-order', purchaseOrderId],
-    queryFn: () => invoicesApi.getAll(),
+    queryFn: async () => {
+      const invoices = await invoicesApi.getAll();
+      return invoices.find((invoice: any) => invoice.purchase_order_id === purchaseOrderId) || null;
+    },
     enabled: !!purchaseOrderId,
   });

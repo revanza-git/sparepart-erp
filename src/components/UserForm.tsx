@@ -28,15 +28,11 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Database } from "@/integrations/supabase/types";
-import { useCreateUser, useResetUserPassword } from "@/hooks/useUsers";
+import { useCreateUser, useResetUserPassword, useUpdateUser, type User } from "@/hooks/useUsers";
 import { useOrganization } from "@/hooks/useOrganization";
 import { Checkbox } from "@/components/ui/checkbox";
-
-type User = Database["public"]["Tables"]["users"]["Row"];
 
 const userFormSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -61,6 +57,7 @@ export function UserForm({ open, onOpenChange, editUser }: UserFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createUser = useCreateUser();
+  const updateUser = useUpdateUser();
   const resetPassword = useResetUserPassword();
   const { data: organization } = useOrganization();
   const [showPasswordReset, setShowPasswordReset] = useState(false);
@@ -104,19 +101,13 @@ export function UserForm({ open, onOpenChange, editUser }: UserFormProps) {
   const onSubmit = async (values: UserFormValues) => {
     try {
       if (editUser) {
-        // Update existing user
-        const { error } = await supabase
-          .from("users")
-          .update({
-            full_name: values.full_name,
-            role: values.role,
-            is_active: values.is_active,
-          })
-          .eq("id", editUser.id);
+        await updateUser.mutateAsync({
+          id: editUser.id,
+          full_name: values.full_name,
+          role: values.role,
+          is_active: values.is_active,
+        });
 
-        if (error) throw error;
-
-        // Reset password if requested
         if (showPasswordReset && values.password && values.password.length >= 8) {
           await resetPassword.mutateAsync({
             userId: editUser.id,
@@ -129,7 +120,6 @@ export function UserForm({ open, onOpenChange, editUser }: UserFormProps) {
           description: "User information has been updated successfully.",
         });
       } else {
-        // Create new user via edge function
         if (!values.password || values.password.length < 8) {
           toast({
             title: "Password required",
@@ -162,7 +152,6 @@ export function UserForm({ open, onOpenChange, editUser }: UserFormProps) {
       form.reset();
       setShowPasswordReset(false);
     } catch (error: any) {
-      // Error handling is done in the mutation hook
       console.error("Error submitting user form:", error);
     }
   };

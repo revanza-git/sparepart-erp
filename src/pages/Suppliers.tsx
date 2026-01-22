@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Loader2, Pencil, Trash2, Building2 } from "lucide-react";
-import { useSuppliers, useDeleteSupplier } from "@/hooks/useSuppliersExtended";
+import { useSuppliers } from "@/hooks/useSuppliers";
 import { SupplierForm } from "@/components/SupplierForm";
 import {
   AlertDialog,
@@ -24,8 +24,7 @@ export default function Suppliers() {
   const [editingSupplier, setEditingSupplier] = useState<string | null>(null);
   const [supplierToDelete, setSupplierToDelete] = useState<string | null>(null);
   
-  const { data: suppliers, isLoading } = useSuppliers();
-  const deleteSupplier = useDeleteSupplier();
+  const { suppliers, isLoading, deleteSupplierAsync } = useSuppliers();
 
   const filteredSuppliers = suppliers?.filter(supplier =>
     supplier.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -35,7 +34,7 @@ export default function Suppliers() {
 
   const handleDelete = async () => {
     if (supplierToDelete) {
-      await deleteSupplier.mutateAsync(supplierToDelete);
+      await deleteSupplierAsync(supplierToDelete);
       setSupplierToDelete(null);
     }
   };

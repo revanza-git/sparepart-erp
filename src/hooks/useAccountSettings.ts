@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { accountSettingsApi, authApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 // Setting keys for account mapping
@@ -62,15 +62,7 @@ export function useAccountSettings() {
   return useQuery({
     queryKey: ["account-settings"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("account_settings")
-        .select(`
-          *,
-          gl_account:gl_accounts(id, code, name, type)
-        `)
-        .order("setting_key");
-
-      if (error) throw error;
+      const data = await accountSettingsApi.get();
       return data as AccountSetting[];
     },
   });
@@ -93,34 +85,8 @@ export function useUpsertAccountSetting() {
       settingKey: AccountSettingKey; 
       glAccountId: string;
     }) => {
-      // Get org_id
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) throw new Error("Not authenticated");
-
-      const { data: userOrgData, error: orgError } = await supabase
-        .from("users")
-        .select("org_id")
-        .eq("id", userData.user.id)
-        .single();
-
-      if (orgError) throw orgError;
-
-      // Upsert the setting
-      const { data, error } = await supabase
-        .from("account_settings")
-        .upsert(
-          {
-            org_id: userOrgData.org_id,
-            setting_key: settingKey,
-            gl_account_id: glAccountId,
-          },
-          { onConflict: "org_id,setting_key" }
-        )
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      await authApi.getProfile();
+      return accountSettingsApi.update(settingKey, glAccountId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["account-settings"] });

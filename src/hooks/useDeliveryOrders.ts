@@ -73,10 +73,6 @@ export function useDeliveryOrders() {
     },
   });
 
-  /**
-   * Process Delivery - This replaces the Supabase edge function call
-   * Performs: stock out, release reservations, auto-journal, update statuses
-   */
   const processMutation = useMutation({
     mutationFn: ({ id, actualDeliveryDate }: { id: string; actualDeliveryDate: string }) =>
       deliveryOrdersApi.process(id, actualDeliveryDate),
@@ -116,9 +112,13 @@ export function useDeliveryOrders() {
     isLoading,
     error,
     createDeliveryOrder: createMutation.mutate,
+    createDeliveryOrderAsync: createMutation.mutateAsync,
     updateDeliveryOrder: updateMutation.mutate,
+    updateDeliveryOrderAsync: updateMutation.mutateAsync,
     processDelivery: processMutation.mutate,
+    processDeliveryAsync: processMutation.mutateAsync,
     deleteDeliveryOrder: deleteMutation.mutate,
+    deleteDeliveryOrderAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isProcessing: processMutation.isPending,
@@ -135,13 +135,13 @@ export function useDeliveryOrder(id: string) {
 }
 
 export const useCreateDeliveryOrder = () => {
-  const { createDeliveryOrder } = useDeliveryOrders();
-  return { mutate: createDeliveryOrder };
+  const { createDeliveryOrder, createDeliveryOrderAsync } = useDeliveryOrders();
+  return { mutate: createDeliveryOrder, mutateAsync: createDeliveryOrderAsync };
 };
 
 export const useUpdateDeliveryOrder = () => {
-  const { updateDeliveryOrder } = useDeliveryOrders();
-  return { mutate: updateDeliveryOrder };
+  const { updateDeliveryOrder, updateDeliveryOrderAsync } = useDeliveryOrders();
+  return { mutate: updateDeliveryOrder, mutateAsync: updateDeliveryOrderAsync };
 };
 
 export const useDeliveryOrderDetails = (id: string) => useDeliveryOrder(id);
@@ -157,18 +157,21 @@ export const useDeliveryOrderLines = (id: string) =>
   });
 
 export const useUpdateDeliveryOrderStatus = () => {
-  const { processDelivery } = useDeliveryOrders();
-  return { mutate: processDelivery };
+  const { processDelivery, processDeliveryAsync } = useDeliveryOrders();
+  return { mutate: processDelivery, mutateAsync: processDeliveryAsync };
 };
 
 export const useDeleteDeliveryOrder = () => {
-  const { deleteDeliveryOrder } = useDeliveryOrders();
-  return { mutate: deleteDeliveryOrder };
+  const { deleteDeliveryOrder, deleteDeliveryOrderAsync } = useDeliveryOrders();
+  return { mutate: deleteDeliveryOrder, mutateAsync: deleteDeliveryOrderAsync };
 };
 
 export const useDeliveryOrdersByPO = (purchaseOrderId: string) =>
   useQuery({
     queryKey: ['delivery-orders', 'purchase-order', purchaseOrderId],
-    queryFn: () => deliveryOrdersApi.getAll(),
+    queryFn: async () => {
+      const orders = await deliveryOrdersApi.getAll();
+      return orders.filter((order: any) => order.purchase_order_id === purchaseOrderId);
+    },
     enabled: !!purchaseOrderId,
   });

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -24,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { useSuppliers } from "@/hooks/useSuppliers";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -44,6 +44,7 @@ export function SupplierForm({ open, onOpenChange }: SupplierFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { createSupplier, createSupplierAsync } = useSuppliers();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -59,27 +60,13 @@ export function SupplierForm({ open, onOpenChange }: SupplierFormProps) {
   const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: userData } = await supabase
-        .from("users")
-        .select("org_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!userData) throw new Error("User data not found");
-
-      const { error } = await supabase.from("suppliers").insert({
-        org_id: userData.org_id,
+      await createSupplierAsync({
         name: values.name,
-        email: values.email || null,
-        phone: values.phone || null,
-        address: values.address || null,
+        email: values.email || undefined,
+        phone: values.phone || undefined,
+        address: values.address || undefined,
         lead_time_days: values.lead_time_days || 7,
       });
-
-      if (error) throw error;
 
       toast({
         title: "Success",

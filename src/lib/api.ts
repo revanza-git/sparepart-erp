@@ -114,7 +114,6 @@ export const itemsApi = createCrudApi<any>('/items');
 export const customersApi = createCrudApi<any>('/customers');
 export const suppliersApi = createCrudApi<any>('/suppliers');
 export const warehousesApi = createCrudApi<any>('/warehouses');
-export const taxCodesApi = createCrudApi<any>('/tax-codes');
 
 // Purchase Orders API
 export const purchaseOrdersApi = {
@@ -141,6 +140,13 @@ export const deliveryOrdersApi = {
     });
     return response.data;
   },
+
+  exportDocument: async (id: string) => {
+    const response = await api.get(`/delivery-orders/${id}/export`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };
 
 // Invoices API
@@ -155,6 +161,20 @@ export const invoicesApi = {
   generateFromPO: async (poId: string) => {
     const response = await api.post(`/invoices/generate-from-po`, { 
       purchase_order_id: poId 
+    });
+    return response.data;
+  },
+
+  exportDocument: async (id: string) => {
+    const response = await api.get(`/invoices/${id}/export`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  sendEmail: async (id: string, recipientEmail: string) => {
+    const response = await api.post(`/invoices/${id}/send-email`, {
+      recipient_email: recipientEmail,
     });
     return response.data;
   },
@@ -175,6 +195,11 @@ export const inventoryTransactionsApi = {
     const response = await api.post('/inventory-transactions', data);
     return response.data;
   },
+
+  getAvailableStock: async () => {
+    const response = await api.get('/inventory/available');
+    return response.data;
+  },
 };
 
 // Inventory API
@@ -192,6 +217,11 @@ export const inventoryApi = {
   getAvailableStock: async (itemId: string, warehouseId?: string) => {
     const params = warehouseId ? { warehouse_id: warehouseId } : {};
     const response = await api.get(`/inventory/available/${itemId}`, { params });
+    return response.data;
+  },
+
+  getAvailableStockSummary: async () => {
+    const response = await api.get('/inventory/available');
     return response.data;
   },
 };
@@ -224,10 +254,21 @@ export const usersApi = {
   },
 };
 
+// Organizations API
+export const organizationsApi = {
+  getCurrent: async () => {
+    const response = await api.get('/organizations/current');
+    return response.data;
+  },
+};
+
 // Reports API
 export const reportsApi = {
-  getInventoryReport: async () => {
-    const response = await api.get('/reports/inventory');
+  getInventoryReport: async (startDate?: Date, endDate?: Date) => {
+    const params: any = {};
+    if (startDate) params.start_date = startDate.toISOString();
+    if (endDate) params.end_date = endDate.toISOString();
+    const response = await api.get('/reports/inventory', { params });
     return response.data;
   },
   
@@ -236,6 +277,53 @@ export const reportsApi = {
     if (startDate) params.start_date = startDate;
     if (endDate) params.end_date = endDate;
     const response = await api.get('/reports/sales', { params });
+    return response.data;
+  },
+
+  getCashflowReport: async (startDate: Date, endDate: Date) => {
+    const response = await api.get('/reports/cashflow', {
+      params: {
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      },
+    });
+    return response.data;
+  },
+
+  getBalanceSheet: async (asOfDate: Date) => {
+    const response = await api.get('/reports/balance-sheet', {
+      params: { as_of: asOfDate.toISOString() },
+    });
+    return response.data;
+  },
+
+  getIncomeStatement: async (startDate: Date, endDate: Date) => {
+    const response = await api.get('/reports/income-statement', {
+      params: {
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      },
+    });
+    return response.data;
+  },
+
+  getNetProfitReport: async (startDate: Date, endDate: Date) => {
+    const response = await api.get('/reports/net-profit', {
+      params: {
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      },
+    });
+    return response.data;
+  },
+
+  getFinancialReport: async (startDate: Date, endDate: Date) => {
+    const response = await api.get('/reports/financial', {
+      params: {
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      },
+    });
     return response.data;
   },
   
@@ -274,6 +362,9 @@ export const accountSettingsApi = {
 
 // Expense Types API
 export const expenseTypesApi = createCrudApi<any>('/expense-types');
+
+// Tax Codes API
+export const taxCodesApi = createCrudApi<any>('/tax-codes');
 
 // Data Reset API (admin only)
 export const dataApi = {

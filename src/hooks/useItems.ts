@@ -8,8 +8,9 @@ export interface Item {
   name: string;
   uom: string;
   base_cost: number;
-  sale_price: number;
+  sale_price?: number;
   is_stock: boolean;
+  tax_code_id?: string | null;
   created_at: string;
   org_id: string;
 }
@@ -74,8 +75,11 @@ export function useItems() {
     isLoading,
     error,
     createItem: createMutation.mutate,
+    createItemAsync: createMutation.mutateAsync,
     updateItem: updateMutation.mutate,
+    updateItemAsync: updateMutation.mutateAsync,
     deleteItem: deleteMutation.mutate,
+    deleteItemAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -97,6 +101,6 @@ export const useInventoryOnHand = () =>
   });
 
 export const useDeleteItem = () => {
-  const { deleteItem } = useItems();
-  return { mutate: deleteItem };
+  const { deleteItem, deleteItemAsync } = useItems();
+  return { mutate: deleteItem, mutateAsync: deleteItemAsync };
 };

@@ -67,7 +67,7 @@ export class ItemsService {
 
   async getInventorySummary(orgId: string) {
     return this.prisma.$queryRaw`
-      SELECT i.id, i.sku, i.name, i.uom, i.base_cost, i.sale_price, i.is_stock,
+      SELECT i.id, i.sku, i.name, i.uom, i.base_cost, i.is_stock,
              COALESCE(SUM(it.qty), 0) as current_stock
       FROM items i
       LEFT JOIN inventory_transactions it ON it.item_id = i.id

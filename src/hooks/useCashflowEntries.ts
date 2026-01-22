@@ -76,8 +76,11 @@ export function useCashflowEntries(filters?: { type?: string; status?: string })
     isLoading,
     error,
     createEntry: createMutation.mutate,
+    createEntryAsync: createMutation.mutateAsync,
     updateEntry: updateMutation.mutate,
+    updateEntryAsync: updateMutation.mutateAsync,
     deleteEntry: deleteMutation.mutate,
+    deleteEntryAsync: deleteMutation.mutateAsync,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
@@ -85,8 +88,8 @@ export function useCashflowEntries(filters?: { type?: string; status?: string })
 }
 
 export const useCreateCashflowEntry = () => {
-  const { createEntry } = useCashflowEntries();
-  return { mutate: createEntry };
+  const { createEntry, createEntryAsync } = useCashflowEntries();
+  return { mutate: createEntry, mutateAsync: createEntryAsync };
 };
 
 export const useCashflowEntry = (id: string) => {
@@ -98,11 +101,11 @@ export const useCashflowEntry = (id: string) => {
 };
 
 export const useUpdateCashflowEntry = () => {
-  const { updateEntry } = useCashflowEntries();
-  return { mutate: updateEntry };
+  const { updateEntry, updateEntryAsync } = useCashflowEntries();
+  return { mutate: updateEntry, mutateAsync: updateEntryAsync };
 };
 
 export const useDeleteCashflowEntry = () => {
-  const { deleteEntry } = useCashflowEntries();
-  return { mutate: deleteEntry };
+  const { deleteEntry, deleteEntryAsync } = useCashflowEntries();
+  return { mutate: deleteEntry, mutateAsync: deleteEntryAsync };
 };

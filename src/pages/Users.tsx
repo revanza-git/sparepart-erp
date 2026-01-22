@@ -5,18 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Loader2, UserCog } from "lucide-react";
-import { useUsers } from "@/hooks/useUsers";
+import { useUsers, type User } from "@/hooks/useUsers";
 import { useToast } from "@/hooks/use-toast";
 import { UserForm } from "@/components/UserForm";
-import { Database } from "@/integrations/supabase/types";
-
-type User = Database["public"]["Tables"]["users"]["Row"];
 
 export default function Users() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState<User | undefined>();
-  const { data: users, isLoading, error } = useUsers();
+  const { users, isLoading, error } = useUsers();
   const { toast } = useToast();
 
   if (error) {

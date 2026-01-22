@@ -25,10 +25,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
+import { taxCodesApi } from "@/lib/api";
+import { useItems } from "@/hooks/useItems";
 
 const itemSchema = z.object({
   sku: z.string().min(1, "SKU is required").max(50),
@@ -54,12 +55,8 @@ export function ItemForm({ open, onOpenChange, item }: ItemFormProps) {
   const { data: taxCodes } = useQuery({
     queryKey: ["tax-codes"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tax_codes")
-        .select("*")
-        .order("code");
-      if (error) throw error;
-      return data;
+      const data = await taxCodesApi.getAll();
+      return data || [];
     },
   });
 
@@ -114,43 +111,13 @@ export function ItemForm({ open, onOpenChange, item }: ItemFormProps) {
     }
   }, [open, item, form]);
 
+  const { createItemAsync, updateItemAsync } = useItems();
+
   const onSubmit = async (values: ItemFormValues) => {
     try {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) throw new Error("Not authenticated");
-
-      const { data: userOrg } = await supabase
-        .from("users")
-        .select("org_id")
-        .eq("id", userData.user.id)
-        .single();
-
-      if (!userOrg) throw new Error("Organization not found");
-
       if (item) {
-        // Update existing item
-        const { error } = await supabase
-          .from("items")
-          .update({
-            sku: values.sku,
-            name: values.name,
-            is_stock: values.is_stock,
-            uom: values.uom,
-            base_cost: parseFloat(values.base_cost),
-            tax_code_id: values.tax_code_id || null,
-          })
-          .eq("id", item.id);
-
-        if (error) throw error;
-
-        toast({
-          title: "Success",
-          description: "Item updated successfully",
-        });
-      } else {
-        // Create new item
-        const { error } = await supabase.from("items").insert({
-          org_id: userOrg.org_id,
+        await updateItemAsync({
+          id: item.id,
           sku: values.sku,
           name: values.name,
           is_stock: values.is_stock,
@@ -159,7 +126,19 @@ export function ItemForm({ open, onOpenChange, item }: ItemFormProps) {
           tax_code_id: values.tax_code_id || null,
         });
 
-        if (error) throw error;
+        toast({
+          title: "Success",
+          description: "Item updated successfully",
+        });
+      } else {
+        await createItemAsync({
+          sku: values.sku,
+          name: values.name,
+          is_stock: values.is_stock,
+          uom: values.uom,
+          base_cost: parseFloat(values.base_cost),
+          tax_code_id: values.tax_code_id || null,
+        });
 
         toast({
           title: "Success",

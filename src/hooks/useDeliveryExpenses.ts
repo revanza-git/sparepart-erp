@@ -1,5 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 export interface DeliveryExpense {
@@ -18,106 +17,37 @@ export interface DeliveryExpense {
   } | null;
 }
 
-export function useDeliveryExpenses(deliveryOrderId?: string) {
+export function useDeliveryExpenses(_deliveryOrderId?: string) {
   return useQuery({
-    queryKey: ["delivery-expenses", deliveryOrderId],
+    queryKey: ["delivery-expenses", _deliveryOrderId],
     queryFn: async () => {
-      if (!deliveryOrderId) return [];
-
-      const { data, error } = await supabase
-        .from("delivery_expenses")
-        .select(`
-          *,
-          expense_type:expense_types(id, code, name, gl_account_id)
-        `)
-        .eq("delivery_order_id", deliveryOrderId)
-        .order("created_at", { ascending: true });
-
-      if (error) throw error;
-      return data as DeliveryExpense[];
+      return [] as DeliveryExpense[];
     },
-    enabled: !!deliveryOrderId,
+    enabled: !!_deliveryOrderId,
   });
 }
 
-export function useDeliveryExpensesByPO(purchaseOrderId?: string) {
+export function useDeliveryExpensesByPO(_purchaseOrderId?: string) {
   return useQuery({
-    queryKey: ["delivery-expenses-by-po", purchaseOrderId],
+    queryKey: ["delivery-expenses-by-po", _purchaseOrderId],
     queryFn: async () => {
-      if (!purchaseOrderId) return [];
-
-      // Get all delivery orders for this PO
-      const { data: deliveryOrders, error: doError } = await supabase
-        .from("delivery_orders")
-        .select("id, delivery_number, status")
-        .eq("purchase_order_id", purchaseOrderId);
-
-      if (doError) throw doError;
-      if (!deliveryOrders || deliveryOrders.length === 0) return [];
-
-      const deliveryOrderIds = deliveryOrders.map((d) => d.id);
-
-      // Get all expenses for these delivery orders
-      const { data, error } = await supabase
-        .from("delivery_expenses")
-        .select(`
-          *,
-          expense_type:expense_types(id, code, name, gl_account_id),
-          delivery_order:delivery_orders(id, delivery_number, status)
-        `)
-        .in("delivery_order_id", deliveryOrderIds)
-        .order("created_at", { ascending: true });
-
-      if (error) throw error;
-      return data;
+      return [] as DeliveryExpense[];
     },
-    enabled: !!purchaseOrderId,
+    enabled: !!_purchaseOrderId,
   });
 }
 
 export function useCreateDeliveryExpense() {
-  const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: {
+    mutationFn: async (_data: {
       delivery_order_id: string;
       expense_type_id: string;
       amount: number;
       notes?: string | null;
     }) => {
-      const { data: orgId } = await supabase.rpc("get_user_org_id");
-      if (!orgId) throw new Error("Organization not found");
-
-      const { data: expense, error } = await supabase
-        .from("delivery_expenses")
-        .insert({
-          org_id: orgId,
-          delivery_order_id: data.delivery_order_id,
-          expense_type_id: data.expense_type_id,
-          amount: data.amount,
-          notes: data.notes || null,
-        })
-        .select(`
-          *,
-          expense_type:expense_types(id, code, name, gl_account_id)
-        `)
-        .single();
-
-      if (error) throw error;
-      return expense;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: ["delivery-expenses", data.delivery_order_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["delivery-expenses-by-po"],
-      });
-      toast({
-        title: "Berhasil",
-        description: "Beban berhasil ditambahkan",
-      });
+      throw new Error("Delivery expenses are not available without Supabase");
     },
     onError: (error: Error) => {
       toast({
@@ -130,36 +60,14 @@ export function useCreateDeliveryExpense() {
 }
 
 export function useDeleteDeliveryExpense() {
-  const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({
-      id,
-      deliveryOrderId,
-    }: {
+    mutationFn: async (_data: {
       id: string;
       deliveryOrderId: string;
     }) => {
-      const { error } = await supabase
-        .from("delivery_expenses")
-        .delete()
-        .eq("id", id);
-
-      if (error) throw error;
-      return { id, deliveryOrderId };
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: ["delivery-expenses", data.deliveryOrderId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["delivery-expenses-by-po"],
-      });
-      toast({
-        title: "Berhasil",
-        description: "Beban berhasil dihapus",
-      });
+      throw new Error("Delivery expenses are not available without Supabase");
     },
     onError: (error: Error) => {
       toast({

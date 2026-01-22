@@ -21,7 +21,7 @@ import { ExpenseTypeForm } from "@/components/ExpenseTypeForm";
 
 export default function ExpenseTypes() {
   const [searchTerm, setSearchTerm] = useState("");
-  const { data: expenseTypes, isLoading } = useExpenseTypes();
+  const { expenseTypes, isLoading } = useExpenseTypes();
   const deleteExpenseType = useDeleteExpenseType();
 
   const filteredExpenseTypes = expenseTypes?.filter(

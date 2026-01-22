@@ -11,6 +11,12 @@ PartFlow ERP is a modern inventory, procurement, and finance workflow platform d
 - Role-based access control and secure JWT authentication
 - Docker-ready development environment
 
+## Preview
+
+![Dashboard Overview](public/preview/1.png)
+![Inventory Management](public/preview/2.png)
+![Procurement & Finance](public/preview/3.png)
+
 ## Tech Stack
 
 | Layer | Tech |

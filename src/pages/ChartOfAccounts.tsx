@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Search, Loader2, Pencil, Trash2, BookOpen } from "lucide-react";
-import { useChartOfAccounts, useDeleteGLAccount } from "@/hooks/useChartOfAccounts";
+import { useChartOfAccounts } from "@/hooks/useChartOfAccounts";
 import { COAForm } from "@/components/COAForm";
 import {
   AlertDialog,
@@ -25,8 +25,7 @@ export default function ChartOfAccounts() {
   const [editingAccount, setEditingAccount] = useState<string | null>(null);
   const [accountToDelete, setAccountToDelete] = useState<string | null>(null);
   
-  const { data: accounts, isLoading } = useChartOfAccounts();
-  const deleteAccount = useDeleteGLAccount();
+  const { accounts, isLoading, deleteAccountAsync } = useChartOfAccounts();
 
   const getTypeBadge = (type: string) => {
     const colors: Record<string, string> = {
@@ -65,7 +64,7 @@ export default function ChartOfAccounts() {
 
   const handleDelete = async () => {
     if (accountToDelete) {
-      await deleteAccount.mutateAsync(accountToDelete);
+      await deleteAccountAsync(accountToDelete);
       setAccountToDelete(null);
     }
   };

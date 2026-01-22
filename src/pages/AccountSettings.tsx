@@ -34,7 +34,7 @@ const SETTING_KEYS: AccountSettingKey[] = [
 
 export default function AccountSettings() {
   const { data: settings, isLoading: settingsLoading } = useAccountSettings();
-  const { data: accounts, isLoading: accountsLoading } = useChartOfAccounts();
+  const { accounts, isLoading: accountsLoading } = useChartOfAccounts();
   const upsertSetting = useUpsertAccountSetting();
   
   const [pendingChanges, setPendingChanges] = useState<Record<AccountSettingKey, string>>({} as Record<AccountSettingKey, string>);

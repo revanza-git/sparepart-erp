@@ -23,13 +23,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { deliveryOrdersApi } from "@/lib/api";
 
 import {
   useDeliveryOrderDetails,
   useDeliveryOrderLines,
-  useUpdateDeliveryOrderStatus,
+  useUpdateDeliveryOrder,
   useDeleteDeliveryOrder,
 } from "@/hooks/useDeliveryOrders";
 import EditDeliveryOrderDialog from "@/components/EditDeliveryOrderDialog";
@@ -43,7 +43,7 @@ export default function DeliveryOrderDetails() {
 
   const { data: deliveryOrder, isLoading: loadingOrder } = useDeliveryOrderDetails(id);
   const { data: lines, isLoading: loadingLines } = useDeliveryOrderLines(id);
-  const updateStatus = useUpdateDeliveryOrderStatus();
+  const updateStatus = useUpdateDeliveryOrder();
   const deleteOrder = useDeleteDeliveryOrder();
 
   const [actualDate, setActualDate] = useState<Date>();
@@ -81,7 +81,6 @@ export default function DeliveryOrderDetails() {
 
     setIsProcessing(true);
     try {
-      // Update status to confirmed with planned actual date
       await updateStatus.mutateAsync({
         id: deliveryOrder.id,
         status: "confirmed",
@@ -108,25 +107,10 @@ export default function DeliveryOrderDetails() {
 
     setIsProcessing(true);
     try {
-      // Get session for authorization
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Not authenticated");
-      }
-
-      // Call edge function to process delivery
-      const { data, error } = await supabase.functions.invoke('process-delivery', {
-        body: {
-          delivery_order_id: deliveryOrder.id,
-          actual_delivery_date: format(actualDate, "yyyy-MM-dd"),
-        },
-      });
-
-      if (error) throw error;
-
-      if (!data.success) {
-        throw new Error(data.error || "Failed to process delivery");
-      }
+      const result = await deliveryOrdersApi.process(
+        deliveryOrder.id,
+        format(actualDate, "yyyy-MM-dd")
+      );
 
       queryClient.invalidateQueries({ queryKey: ["delivery-orders"] });
       queryClient.invalidateQueries({ queryKey: ["delivery-order", deliveryOrder.id] });
@@ -135,7 +119,7 @@ export default function DeliveryOrderDetails() {
 
       toast({
         title: "Berhasil",
-        description: `Pengiriman selesai. ${data.items_processed} item telah dikurangi dari stock.`,
+        description: `Pengiriman selesai. ${result?.items_processed ?? ""} item telah dikurangi dari stock.`,
       });
     } catch (error: any) {
       toast({
@@ -164,18 +148,12 @@ export default function DeliveryOrderDetails() {
 
     setIsPrinting(true);
     try {
-      const { data, error } = await supabase.functions.invoke('export-delivery-order', {
-        body: { deliveryOrderId: deliveryOrder.id },
-      });
+      const blob = await deliveryOrdersApi.exportDocument(deliveryOrder.id);
+      if (!blob) throw new Error("Failed to generate document");
 
-      if (error) throw error;
-      if (!data?.html) throw new Error("Failed to generate document");
-
-      // Open print window
-      const printWindow = window.open('', '_blank');
+      const url = window.URL.createObjectURL(blob);
+      const printWindow = window.open(url, "_blank");
       if (printWindow) {
-        printWindow.document.write(data.html);
-        printWindow.document.close();
         printWindow.onload = () => {
           printWindow.print();
         };

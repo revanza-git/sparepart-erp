@@ -12,9 +12,9 @@ import { PurchaseOrderForm } from "@/components/PurchaseOrderForm";
 import { StatusBadge } from "@/components/StatusBadge";
 import { BulkActionsBar } from "@/components/BulkActionsBar";
 import { useBulkOperations } from "@/hooks/useBulkOperations";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { purchaseOrdersApi } from "@/lib/api";
 import {
   Select,
   SelectContent,
@@ -40,7 +40,7 @@ export default function PurchaseOrders() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { data: purchaseOrders, isLoading } = usePurchaseOrders();
+  const { purchaseOrders, isLoading } = usePurchaseOrders();
   const {
     selectedItems,
     toggleItem,
@@ -79,62 +79,13 @@ export default function PurchaseOrders() {
 
   const handleBulkDelete = async () => {
     try {
-      // Check for related records first
       const selectedIds = Array.from(selectedItems);
-      
-      // Check for goods_receipts
-      const { data: receipts } = await supabase
-        .from("goods_receipts")
-        .select("purchase_order_id")
-        .in("purchase_order_id", selectedIds);
-      
-      // Check for invoices
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("purchase_order_id")
-        .in("purchase_order_id", selectedIds);
-      
-      // Check for delivery_orders
-      const { data: deliveries } = await supabase
-        .from("delivery_orders")
-        .select("purchase_order_id")
-        .in("purchase_order_id", selectedIds);
+      await Promise.all(selectedIds.map((id) => purchaseOrdersApi.delete(id)));
 
-      const hasRelatedRecords = 
-        (receipts && receipts.length > 0) || 
-        (invoices && invoices.length > 0) || 
-        (deliveries && deliveries.length > 0);
-
-      if (hasRelatedRecords) {
-        // Soft delete - update is_deleted flag
-        const { error } = await supabase
-          .from("purchase_orders")
-          .update({ 
-            is_deleted: true, 
-            deleted_at: new Date().toISOString() 
-          })
-          .in("id", selectedIds);
-
-        if (error) throw error;
-
-        toast({
-          title: "Berhasil",
-          description: `${selectedItems.size} Purchase Order berhasil diarsipkan (memiliki data terkait)`,
-        });
-      } else {
-        // Hard delete for POs without related records
-        const { error } = await supabase
-          .from("purchase_orders")
-          .delete()
-          .in("id", selectedIds);
-
-        if (error) throw error;
-
-        toast({
-          title: "Berhasil",
-          description: `${selectedItems.size} Purchase Order berhasil dihapus`,
-        });
-      }
+      toast({
+        title: "Berhasil",
+        description: `${selectedItems.size} Purchase Order berhasil dihapus`,
+      });
 
       clearSelection();
       queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
@@ -149,12 +100,10 @@ export default function PurchaseOrders() {
 
   const handleBulkStatusUpdate = async (newStatus: string) => {
     try {
-      const { error } = await supabase
-        .from("purchase_orders")
-        .update({ status: newStatus as any })
-        .in("id", Array.from(selectedItems));
-
-      if (error) throw error;
+      const selectedIds = Array.from(selectedItems);
+      await Promise.all(
+        selectedIds.map((id) => purchaseOrdersApi.updateStatus(id, newStatus))
+      );
 
       toast({
         title: "Berhasil",

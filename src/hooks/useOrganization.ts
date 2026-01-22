@@ -1,17 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { authApi } from "@/lib/api";
 
 export function useOrganization() {
   return useQuery({
     queryKey: ["organization"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orgs")
-        .select("*")
-        .single();
-
-      if (error) throw error;
-      return data;
+      const profile = await authApi.getProfile();
+      if (!profile?.org_id) {
+        return null;
+      }
+      return { id: profile.org_id };
     },
   });
 }
