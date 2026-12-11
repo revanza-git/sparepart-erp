@@ -24,7 +24,7 @@ import { useCreateTaxCode, useUpdateTaxCode, type TaxCode } from "@/hooks/useTax
 
 const taxCodeSchema = z.object({
   code: z.string().min(1, "Code is required").max(20, "Code must be 20 characters or less"),
-  rate: z.coerce.number().min(0, "Rate must be 0 or greater").max(100, "Rate cannot exceed 100"),
+  rate: z.coerce.number<number>().min(0, "Rate must be 0 or greater").max(100, "Rate cannot exceed 100"),
 });
 
 type TaxCodeFormValues = z.infer<typeof taxCodeSchema>;

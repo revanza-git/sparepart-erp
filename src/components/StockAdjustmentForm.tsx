@@ -14,8 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 const adjustmentSchema = z.object({
-  item_id: z.string().uuid(),
-  warehouse_id: z.string().uuid(),
+  item_id: z.guid(),
+  warehouse_id: z.guid(),
   qty: z.number().min(-999999).max(999999),
   unit_cost: z.number().min(0),
   reason: z.string().optional(),

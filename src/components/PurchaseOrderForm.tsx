@@ -68,7 +68,8 @@ const formSchema = z.object({
   lines: z.array(lineItemSchema).min(1, "Minimal satu item diperlukan"),
 });
 
-type FormValues = z.infer<typeof formSchema>;
+type FormInput = z.input<typeof formSchema>;
+type FormValues = z.output<typeof formSchema>;
 
 interface PurchaseOrderFormProps {
   open: boolean;
@@ -84,7 +85,7 @@ export function PurchaseOrderForm({ open, onOpenChange }: PurchaseOrderFormProps
   const { customers, isLoading: loadingCustomers } = useCustomers();
   const { createPurchaseOrderAsync } = usePurchaseOrders();
 
-  const form = useForm<FormValues>({
+  const form = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       supplier_id: "",

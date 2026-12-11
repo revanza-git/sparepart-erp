@@ -50,7 +50,7 @@ const lineSchema = z.object({
 });
 
 const formSchema = z.object({
-  delivery_date: z.date({ required_error: "Tanggal pengiriman wajib diisi" }),
+  delivery_date: z.date({ error: "Tanggal pengiriman wajib diisi" }),
   notes: z.string().optional(),
   lines: z.array(lineSchema).min(1, "Minimal satu item"),
 });
